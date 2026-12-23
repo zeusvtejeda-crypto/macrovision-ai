@@ -295,7 +295,7 @@ export function CameraScreen() {
           </View>
 
           {/* Free plan indicator */}
-          {!user?.subscription && (
+          {!['TRIAL', 'ACTIVE'].includes(user?.subscriptionStatus ?? 'FREE') && (
             <TouchableOpacity
               onPress={() => navigation.navigate('Premium')}
               className="flex-row items-center justify-center gap-1.5 mt-5"

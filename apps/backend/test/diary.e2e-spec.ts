@@ -1,8 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from 'src/app.module';
 import { PrismaService } from 'src/database/prisma.service';
+import { createTestApp } from './create-app';
 
 describe('Diary (e2e)', () => {
   let app: INestApplication;
@@ -17,14 +16,7 @@ describe('Diary (e2e)', () => {
   };
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-    app.setGlobalPrefix('api/v1');
-    await app.init();
+    app = await createTestApp();
 
     prisma = app.get(PrismaService);
 
@@ -42,11 +34,11 @@ describe('Diary (e2e)', () => {
     await app.close();
   });
 
-  describe('GET /api/v1/diary', () => {
+  describe('GET /api/v1/diary/daily', () => {
     it('should return today diary (empty on new user)', async () => {
       const today = new Date().toISOString().split('T')[0];
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/diary?date=${today}`)
+        .get(`/api/v1/diary/daily?date=${today}`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
@@ -56,7 +48,7 @@ describe('Diary (e2e)', () => {
 
     it('should require authentication', async () => {
       await request(app.getHttpServer())
-        .get('/api/v1/diary')
+        .get('/api/v1/diary/daily')
         .expect(401);
     });
   });

@@ -162,6 +162,16 @@ describe('AuthService', () => {
     });
   });
 
+  it('should give every refresh token a unique jti', async () => {
+    await service.login(mockUser);
+    await service.login(mockUser);
+    const jtis = mockJwtService.signAsync.mock.calls
+      .map(([, options]) => options.jwtid)
+      .filter(Boolean);
+    expect(jtis).toHaveLength(2);
+    expect(new Set(jtis).size).toBe(2);
+  });
+
   // ─── Refresh Tokens ────────────────────────────────────────────────────────
 
   describe('refreshTokens', () => {

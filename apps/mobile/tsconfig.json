@@ -32,6 +32,9 @@
       ],
       "@assets/*": [
         "./assets/*"
+      ],
+      "react-native": [
+        "./node_modules/react-native"
       ]
     },
     "module": "ESNext",

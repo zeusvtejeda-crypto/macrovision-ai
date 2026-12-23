@@ -27,7 +27,8 @@ describe('calculateTdee', () => {
   describe('TDEE with activity multiplier', () => {
     it('SEDENTARY applies ×1.2', () => {
       const result = calculateTdee({ ...baseInput, activityLevel: 'SEDENTARY' });
-      expect(result.tdee).toBeCloseTo(1648.75 * 1.2, 0);
+      // El servicio redondea a kcal enteras (1978.5 → 1979)
+      expect(result.tdee).toBe(Math.round(1648.75 * 1.2));
     });
 
     it('LIGHTLY_ACTIVE applies ×1.375', () => {
