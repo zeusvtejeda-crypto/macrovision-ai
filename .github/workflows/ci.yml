@@ -125,6 +125,10 @@ jobs:
           REDIS_URL: ${{ env.REDIS_URL }}
           JWT_SECRET: ${{ env.JWT_SECRET }}
           JWT_REFRESH_SECRET: ${{ env.JWT_REFRESH_SECRET }}
+          # Credenciales dummy solo para instanciar GoogleStrategy en pruebas aisladas (sin red externa)
+          GOOGLE_CLIENT_ID: test-google-client-id
+          GOOGLE_CLIENT_SECRET: test-google-client-secret
+          GOOGLE_CALLBACK_URL: http://localhost:3000/api/auth/google/callback
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4

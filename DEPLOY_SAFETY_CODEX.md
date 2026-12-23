@@ -34,3 +34,4 @@ Instalación real npm ci, checker de salud y auditoría de seguridad pasaron en 
 - `format.test`: fechas base construidas en hora local para que la prueba de `addDays` no dependa de zona horaria (CI UTC vs Mac UTC-8).
 - `tdee.calculator.spec`: expectativas de TDEE ajustadas al redondeo entero ya existente; no se cambió la fórmula ni ninguna regla nutricional.
 - Evidencia local (npm ci limpio con lockfile actualizado): backend `tsc --noEmit` OK, mobile `tsc --noEmit` OK, lint backend/mobile OK, shared-types build OK, backend unit 32/32, mobile 28/28, checker de salud 2/2. No se ejecutó staging, Docker build, migración ni deploy; CI remoto debe confirmar.
+- CI e2e: se añadió `@types/supertest` y credenciales dummy de Google OAuth **solo** en el job de pruebas aisladas para instanciar `GoogleStrategy`; no son secretos reales ni se usan contra servicios externos. No se modificó producción ni OAuth real.
