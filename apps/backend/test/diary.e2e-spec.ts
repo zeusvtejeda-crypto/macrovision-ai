@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from 'src/app.module';
 import { PrismaService } from 'src/database/prisma.service';
+import { TransformInterceptor } from 'src/common/interceptors/transform.interceptor';
 
 describe('Diary (e2e)', () => {
   let app: INestApplication;
@@ -24,6 +25,7 @@ describe('Diary (e2e)', () => {
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     app.setGlobalPrefix('api/v1');
+    app.useGlobalInterceptors(new TransformInterceptor());
     await app.init();
 
     prisma = app.get(PrismaService);
