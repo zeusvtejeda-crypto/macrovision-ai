@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
+import { LocalStrategy } from './strategies/local.strategy';
 import { PrismaService } from '../../database/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -17,7 +18,7 @@ const mockPrisma = {
   },
   refreshToken: {
     create: jest.fn(),
-    findFirst: jest.fn(),
+    findUnique: jest.fn(),
     update: jest.fn(),
     updateMany: jest.fn(),
     deleteMany: jest.fn(),
@@ -86,6 +87,8 @@ describe('AuthService', () => {
 
     // Default JWT mocks
     mockJwtService.signAsync.mockResolvedValue('mock-token');
+    mockEmailService.sendVerificationEmail.mockResolvedValue(undefined);
+    mockPrisma.user.update.mockResolvedValue(mockUser);
     mockPrisma.refreshToken.create.mockResolvedValue({});
     mockPrisma.refreshToken.deleteMany.mockResolvedValue({});
   });
@@ -127,10 +130,9 @@ describe('AuthService', () => {
     it('should return tokens on valid credentials', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(mockUser);
 
-      const result = await service.login({
-        email: 'test@macrovision.ai',
-        password: 'Test1234!',
-      });
+      const validated = await new LocalStrategy(service).validate('test@macrovision.ai', 'Test1234!');
+      expect(validated).toBe(mockUser);
+      const result = await service.login(validated);
 
       expect(result.tokens.accessToken).toBe('mock-token');
     });
@@ -139,7 +141,7 @@ describe('AuthService', () => {
       mockPrisma.user.findUnique.mockResolvedValue(mockUser);
 
       await expect(
-        service.login({ email: 'test@macrovision.ai', password: 'wrongpass' }),
+        new LocalStrategy(service).validate('test@macrovision.ai', 'wrongpass'),
       ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -147,7 +149,7 @@ describe('AuthService', () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.login({ email: 'nobody@test.com', password: 'Test1234!' }),
+        new LocalStrategy(service).validate('nobody@test.com', 'Test1234!'),
       ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -155,7 +157,7 @@ describe('AuthService', () => {
       mockPrisma.user.findUnique.mockResolvedValue({ ...mockUser, isActive: false });
 
       await expect(
-        service.login({ email: 'test@macrovision.ai', password: 'Test1234!' }),
+        new LocalStrategy(service).validate('test@macrovision.ai', 'Test1234!'),
       ).rejects.toThrow(UnauthorizedException);
     });
   });
@@ -164,7 +166,7 @@ describe('AuthService', () => {
 
   describe('refreshTokens', () => {
     it('should throw UnauthorizedException if token not found', async () => {
-      mockPrisma.refreshToken.findFirst.mockResolvedValue(null);
+      mockPrisma.refreshToken.findUnique.mockResolvedValue(null);
 
       await expect(service.refreshTokens('invalid-token')).rejects.toThrow(
         UnauthorizedException,
@@ -172,7 +174,7 @@ describe('AuthService', () => {
     });
 
     it('should throw UnauthorizedException if token is revoked', async () => {
-      mockPrisma.refreshToken.findFirst.mockResolvedValue({
+      mockPrisma.refreshToken.findUnique.mockResolvedValue({
         id: 'rt-1',
         token: 'some-token',
         revokedAt: new Date(),
