@@ -1,0 +1,19 @@
+# MacroVision AI · reparación de preparación de despliegues
+Fecha: 22-12-2026 (California). Rama original y datos intactos.
+
+## Hallazgos comprobados por código
+- El workflow de staging consultaba `/api/v1/health`, pero el controlador actual usa `/api/v1/admin/health`. También devuelve HTTP 200 con estado degraded cuando la base no responde; verificar únicamente curl -f podía dar una falsa señal.
+- El CI utilizaba un URL PostgreSQL con el esquema Prisma por defecto, que es SQLite. Existe un esquema PostgreSQL separado en `apps/backend/prisma/prod/schema.prisma`.
+- El Dockerfile espera contexto del repositorio raíz (`COPY apps/backend/...`), no solo `apps/backend`.
+- La implementación de producción solo imprimía un marcador de AWS ECS. La selección manual de entorno no gobernaba correctamente los trabajos anteriores. La expresión Slack tenía comillas dobles dentro de la expresión de GitHub.
+- Los últimos despliegues registrados fallaron sin jobs accesibles; no se puede afirmar que estos sean todas las causas de dichos fallos.
+
+## Cambios
+- CI selecciona explícitamente Prisma PostgreSQL, configura URLs de prueba separadas y ajusta contexto del Dockerfile; no sustituye versiones ni datos.
+- Despliegue ahora es manual: staging exige confirmación de entorno independiente, main, token exclusivo y proyecto/URL de staging. Migraciones de staging opcionales; requiere respaldo probado previo. Los tags y pushes ya no disparan el flujo de despliegue cuando se integre este cambio.
+- Smoke test verifica el JSON de la ruta real y salud de la base; no imprime respuesta ni claves. El hecho de que la salud esté bien no demuestra que un nuevo commit esté activo. Revisar versión de despliegue Railway por separado.
+- Si alguien elige producción, el workflow falla honestamente en lugar de indicar despliegue cuando solo había un echo. No se agrega despliegue real AWS/ECS.
+
+Antes de aprobar el cambio: validar proyecto y entorno Railway, DB de staging separada, respaldo y secretos en el entorno GitHub; confirmar configuración de servicios, permisos de entorno y URL. No pegar secretos en el chat. No ejecutar migraciones ni deploy de producción; el modo standalone y funcionalidades de usuario no fueron modificados. La clave Gemini que el modo standalone almacena en el navegador merece una revisión con un gateway servidor; no quitar ese modo hasta tener alternativa probada.
+
+Validación local: parseo de YAML, pruebas unitarias de la salud con fixtures y validación estática. No hay prueba real de Railway, DB ni compilación completa de las apps en este turno. Aún se debe comprobar que el Dockerfile y las dependencias de la app compilen, resolver cualquier error de ESLint/TypeScript y ejecutar CI completo. No marcar producción como reparada.

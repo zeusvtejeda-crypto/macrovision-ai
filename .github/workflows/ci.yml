@@ -12,6 +12,8 @@ env:
   POSTGRES_PASSWORD: test_password
   POSTGRES_DB: macrovision_test
   DATABASE_URL: postgresql://macrovision_test:test_password@localhost:5432/macrovision_test
+  SHADOW_DATABASE_URL: postgresql://macrovision_test:test_password@localhost:5432/macrovision_shadow
+  DATABASE_URL_TEST: postgresql://macrovision_test:test_password@localhost:5432/macrovision_test
   REDIS_URL: redis://localhost:6379
   JWT_SECRET: test-jwt-secret-minimum-32-characters-long
   JWT_REFRESH_SECRET: test-refresh-secret-minimum-32-characters-long
@@ -31,6 +33,9 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
+      - name: Verify health response checker
+        run: node --test scripts/check-health.test.mjs
+
       - name: Install dependencies
         run: npm ci
 
@@ -39,6 +44,9 @@ jobs:
 
       - name: Lint Mobile
         run: npm run lint --workspace=apps/mobile
+
+      - name: Generate PostgreSQL Prisma Client for type checking
+        run: cd apps/backend && npx prisma generate --schema prisma/prod/schema.prisma
 
       - name: Type Check Backend
         run: cd apps/backend && npx tsc --noEmit
@@ -90,10 +98,10 @@ jobs:
         run: npm ci
 
       - name: Generate Prisma Client
-        run: cd apps/backend && npx prisma generate
+        run: cd apps/backend && npx prisma generate --schema prisma/prod/schema.prisma
 
       - name: Run database migrations
-        run: cd apps/backend && npx prisma migrate deploy
+        run: cd apps/backend && npx prisma migrate deploy --schema prisma/prod/schema.prisma
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
 
@@ -174,7 +182,8 @@ jobs:
       - name: Build and push backend image
         uses: docker/build-push-action@v6
         with:
-          context: ./apps/backend
+          context: .
+          file: ./apps/backend/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
