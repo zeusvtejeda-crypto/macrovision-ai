@@ -163,7 +163,8 @@ describe('Auth (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/auth/logout')
         .set('Authorization', `Bearer ${accessToken}`)
-        .expect(200);
+        .send({ refreshToken })
+        .expect(204);
     });
   });
 });
