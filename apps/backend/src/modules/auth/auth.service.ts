@@ -430,6 +430,9 @@ export class AuthService {
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.refreshSecret'),
         expiresIn: this.configService.get<string>('jwt.refreshExpiresIn', '30d'),
+        // Sin jti, dos tokens emitidos en el mismo segundo son idénticos y la
+        // rotación vuelve a guardar el token que acaba de revocar.
+        jwtid: nanoid(),
       }),
     ]);
 

@@ -1,8 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from 'src/app.module';
 import { PrismaService } from 'src/database/prisma.service';
+import { createTestApp } from './create-app';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
@@ -18,14 +17,7 @@ describe('Auth (e2e)', () => {
   let refreshToken: string;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-    app.setGlobalPrefix('api/v1');
-    await app.init();
+    app = await createTestApp();
 
     prisma = app.get(PrismaService);
   });
@@ -142,10 +134,12 @@ describe('Auth (e2e)', () => {
     it('should reject reused refresh token (rotation)', async () => {
       // Attempt to use the same refresh token twice
       const old = refreshToken;
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .post('/api/v1/auth/refresh')
         .send({ refreshToken: old })
         .expect(200);
+      refreshToken = res.body.data.refreshToken;
+      expect(refreshToken).not.toBe(old);
 
       await request(app.getHttpServer())
         .post('/api/v1/auth/refresh')
@@ -161,7 +155,13 @@ describe('Auth (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/auth/logout')
         .set('Authorization', `Bearer ${accessToken}`)
-        .expect(200);
+        .send({ refreshToken })
+        .expect(204);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken })
+        .expect(401);
     });
   });
 });
