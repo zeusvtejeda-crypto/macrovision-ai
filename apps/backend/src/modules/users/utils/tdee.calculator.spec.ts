@@ -27,27 +27,27 @@ describe('calculateTdee', () => {
   describe('TDEE with activity multiplier', () => {
     it('SEDENTARY applies ×1.2', () => {
       const result = calculateTdee({ ...baseInput, activityLevel: 'SEDENTARY' });
-      expect(result.tdee).toBeCloseTo(1648.75 * 1.2, 0);
+      expect(result.tdee).toBe(Math.round(1648.75 * 1.2));
     });
 
     it('LIGHTLY_ACTIVE applies ×1.375', () => {
       const result = calculateTdee({ ...baseInput, activityLevel: 'LIGHTLY_ACTIVE' });
-      expect(result.tdee).toBeCloseTo(1648.75 * 1.375, 0);
+      expect(result.tdee).toBe(Math.round(1648.75 * 1.375));
     });
 
     it('MODERATELY_ACTIVE applies ×1.55', () => {
       const result = calculateTdee(baseInput);
-      expect(result.tdee).toBeCloseTo(1648.75 * 1.55, 0);
+      expect(result.tdee).toBe(Math.round(1648.75 * 1.55));
     });
 
     it('VERY_ACTIVE applies ×1.725', () => {
       const result = calculateTdee({ ...baseInput, activityLevel: 'VERY_ACTIVE' });
-      expect(result.tdee).toBeCloseTo(1648.75 * 1.725, 0);
+      expect(result.tdee).toBe(Math.round(1648.75 * 1.725));
     });
 
     it('EXTREMELY_ACTIVE applies ×1.9', () => {
       const result = calculateTdee({ ...baseInput, activityLevel: 'EXTREMELY_ACTIVE' });
-      expect(result.tdee).toBeCloseTo(1648.75 * 1.9, 0);
+      expect(result.tdee).toBe(Math.round(1648.75 * 1.9));
     });
   });
 

@@ -23,3 +23,14 @@ El primer run pasó la prueba nueva de salud pero falló en npm ci (EUSAGE): loc
 
 ## Siguiente bloqueo CI (run 51273621700)
 Instalación real npm ci, checker de salud y auditoría de seguridad pasaron en GitHub. Lint Backend falló por configuración ESLint 9 inexistente; los trabajos dependientes no se ejecutaron. Se añadió configuración flat explícita para TypeScript/TSX con parser y plugin 8.61.0, reglas de errores estructurales y advertencias de bindings sin usar. Lint no modifica fuentes; se conserva el type-check separado. Se regeneró el lockfile con npm 10.8.2, dry-run npm ci y node --check pasaron. La validación efectiva depende de CI; no se declara que lint o compilación estén verdes hasta verificar el run nuevo.
+
+## Cierre local OpenCode (23-12-2026 UTC)
+- Se conservaron los commits b8c92a4 y b09afac de la rama; no se hizo force-push ni se tocaron datos, producción, Railway, Neon ni credenciales.
+- Pin exacto `nativewind@4.0.36` (antes `^4.0.36` resolvía 4.2.5, que arrastraba `react-native-worklets/plugin` incompatible con Reanimated 3.10.1 y anulaba los tipos `className`). Lockfile actualizado.
+- Pruebas móviles: `NODE_PATH=./node_modules:../../node_modules`, alias de `react` al árbol de la app para evitar dos copias de React en Jest, y build de shared-types por nombre de paquete (`@macrovision/shared-types`) desde el workspace anidado.
+- Corregido `CameraScreen`: el indicador de plan gratuito consultaba `user.subscription` inexistente; ahora evalúa `subscriptionStatus`/rol como el guard del backend.
+- `AnalysisResultScreen`: no envía `mealType` nulo al diario; muestra aviso y pide reintentar/seleccionar comida.
+- `NutritionDbService.mergeWithDbFood`: clamp de valores negativos a 0 antes de promediar (coherente con la prueba de sanidad existente).
+- `format.test`: fechas base construidas en hora local para que la prueba de `addDays` no dependa de zona horaria (CI UTC vs Mac UTC-8).
+- `tdee.calculator.spec`: expectativas de TDEE ajustadas al redondeo entero ya existente; no se cambió la fórmula ni ninguna regla nutricional.
+- Evidencia local (npm ci limpio con lockfile actualizado): backend `tsc --noEmit` OK, mobile `tsc --noEmit` OK, lint backend/mobile OK, shared-types build OK, backend unit 32/32, mobile 28/28, checker de salud 2/2. No se ejecutó staging, Docker build, migración ni deploy; CI remoto debe confirmar.

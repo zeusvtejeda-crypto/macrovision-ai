@@ -19,19 +19,19 @@ describe('format utilities', () => {
 
   describe('addDays', () => {
     it('should add positive days', () => {
-      const base = new Date('2025-01-01');
+      const base = new Date(2025, 0, 1);
       const result = addDays(base, 5);
       expect(result.getDate()).toBe(6);
     });
 
     it('should subtract days with negative input', () => {
-      const base = new Date('2025-01-10');
+      const base = new Date(2025, 0, 10);
       const result = addDays(base, -3);
       expect(result.getDate()).toBe(7);
     });
 
     it('should not mutate the original date', () => {
-      const base = new Date('2025-01-01');
+      const base = new Date(2025, 0, 1);
       addDays(base, 10);
       expect(base.getDate()).toBe(1);
     });
