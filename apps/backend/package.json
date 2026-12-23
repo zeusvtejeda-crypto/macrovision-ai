@@ -103,6 +103,14 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@modules/(.*)$": "<rootDir>/modules/$1",
+      "^@common/(.*)$": "<rootDir>/common/$1",
+      "^@config/(.*)$": "<rootDir>/config/$1",
+      "^@ai/(.*)$": "<rootDir>/ai/$1",
+      "^@database/(.*)$": "<rootDir>/database/$1",
+      "^@enums$": "<rootDir>/common/prisma-enums"
+    }
   }
 }
