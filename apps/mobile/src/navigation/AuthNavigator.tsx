@@ -13,7 +13,7 @@ export function AuthNavigator() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: '#000000' },
-        animation: 'ios_from_right',
+        animation: 'slide_from_right',
       }}
     >
       <Stack.Screen name="Login" component={LoginScreen} />

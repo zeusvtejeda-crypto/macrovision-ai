@@ -37,7 +37,6 @@ export function DashboardScreen() {
 
   const caloriesConsumed = dashboard?.today?.totalCalories ?? 0;
   const caloriesGoal = dashboard?.goals?.dailyCalories ?? 2000;
-  const caloriesPct = caloriesGoal > 0 ? Math.min(caloriesConsumed / caloriesGoal, 1) : 0;
 
   const greeting = () => {
     const hour = new Date().getHours();
@@ -47,9 +46,9 @@ export function DashboardScreen() {
   };
 
   const macroSegments = [
-    { color: '#3b82f6', value: dashboard?.today?.totalProtein ?? 0 },
-    { color: '#f59e0b', value: dashboard?.today?.totalCarbohydrates ?? 0 },
-    { color: '#a855f7', value: dashboard?.today?.totalFat ?? 0 },
+    { label: 'Proteína', color: '#3b82f6', value: dashboard?.today?.totalProtein ?? 0 },
+    { label: 'Carbohidratos', color: '#f59e0b', value: dashboard?.today?.totalCarbohydrates ?? 0 },
+    { label: 'Grasa', color: '#a855f7', value: dashboard?.today?.totalFat ?? 0 },
   ];
 
   return (
@@ -99,16 +98,9 @@ export function DashboardScreen() {
                   <MacroRing
                     size={130}
                     strokeWidth={10}
-                    percentage={caloriesPct}
                     segments={macroSegments}
-                    center={
-                      <View className="items-center">
-                        <Text className="text-white text-2xl font-bold">
-                          {Math.round(caloriesConsumed)}
-                        </Text>
-                        <Text className="text-text-muted text-xs">kcal</Text>
-                      </View>
-                    }
+                    centerLabel={String(Math.round(caloriesConsumed))}
+                    centerSubLabel="kcal"
                   />
                 </View>
                 <View className="flex-1">

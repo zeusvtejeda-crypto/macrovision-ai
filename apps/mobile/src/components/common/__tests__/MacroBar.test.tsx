@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import { MacroBar } from '../MacroBar';
+import { MacroBar } from '../../dashboard/MacroBar';
 
 // Mock react-native-reanimated
 jest.mock('react-native-reanimated', () => {

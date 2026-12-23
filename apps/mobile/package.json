@@ -14,7 +14,9 @@
     "submit:android": "eas submit --platform android",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "type-check": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "pretype-check": "npm run build --workspace=packages/shared-types",
+    "pretest": "npm run build --workspace=packages/shared-types"
   },
   "dependencies": {
     "@macrovision/shared-types": "*",
@@ -70,9 +72,6 @@
   },
   "jest": {
     "preset": "jest-expo",
-    "setupFilesAfterEnv": [
-      "@testing-library/react-native/extend-expect"
-    ],
     "moduleNameMapper": {
       "^@components/(.*)$": "<rootDir>/src/components/$1",
       "^@screens/(.*)$": "<rootDir>/src/screens/$1",

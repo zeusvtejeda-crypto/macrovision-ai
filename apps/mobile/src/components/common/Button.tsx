@@ -24,6 +24,8 @@ interface Props {
   loading?: boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
   fullWidth?: boolean;
   style?: ViewStyle;
 }
@@ -64,6 +66,8 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  leftIcon,
+  rightIcon,
   fullWidth = true,
   style,
 }: Props) {
@@ -110,10 +114,11 @@ export function Button({
         />
       ) : (
         <>
-          {icon && <View className="mr-2">{icon}</View>}
+          {(leftIcon ?? icon) && <View className="mr-2">{leftIcon ?? icon}</View>}
           <Text className={`${TEXT_VARIANTS[variant]} ${TEXT_SIZES[size]}`}>
             {title}
           </Text>
+          {rightIcon && <View className="ml-2">{rightIcon}</View>}
         </>
       )}
     </AnimatedTouchable>
