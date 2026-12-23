@@ -20,3 +20,6 @@ Validación local: parseo de YAML, pruebas unitarias de la salud con fixtures y 
 
 ## CI de este PR (23-12 UTC)
 El primer run pasó la prueba nueva de salud pero falló en npm ci (EUSAGE): lockfile no sincronizado. Se regeneró solamente el lockfile con npm 10.9.4, sin scripts; cambian tres versiones exactamente señaladas por CI (eslint-config-next 14.2.16→14.2.35, @next/eslint-plugin-next 14.2.16→14.2.35, brace-expansion 2.1.1→2.1.8), sin añadir/eliminar entradas (2140 antes/después). El dry-run de npm ci con npm 10.8.2 (versión del runner original), sin scripts, pasó. Aún no es prueba de instalación de paquetes, compilación ni despliegue.
+
+## Siguiente bloqueo CI (run 51273621700)
+Instalación real npm ci, checker de salud y auditoría de seguridad pasaron en GitHub. Lint Backend falló por configuración ESLint 9 inexistente; los trabajos dependientes no se ejecutaron. Se añadió configuración flat explícita para TypeScript/TSX con parser y plugin 8.61.0, reglas de errores estructurales y advertencias de bindings sin usar. Lint no modifica fuentes; se conserva el type-check separado. Se regeneró el lockfile con npm 10.8.2, dry-run npm ci y node --check pasaron. La validación efectiva depende de CI; no se declara que lint o compilación estén verdes hasta verificar el run nuevo.

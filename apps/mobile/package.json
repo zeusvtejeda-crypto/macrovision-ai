@@ -12,7 +12,7 @@
     "build:android": "eas build --platform android",
     "submit:ios": "eas submit --platform ios",
     "submit:android": "eas submit --platform android",
-    "lint": "eslint src --ext .ts,.tsx",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "type-check": "tsc --noEmit",
     "test": "jest"
   },
@@ -70,7 +70,9 @@
   },
   "jest": {
     "preset": "jest-expo",
-    "setupFilesAfterEnv": ["@testing-library/react-native/extend-expect"],
+    "setupFilesAfterEnv": [
+      "@testing-library/react-native/extend-expect"
+    ],
     "moduleNameMapper": {
       "^@components/(.*)$": "<rootDir>/src/components/$1",
       "^@screens/(.*)$": "<rootDir>/src/screens/$1",
