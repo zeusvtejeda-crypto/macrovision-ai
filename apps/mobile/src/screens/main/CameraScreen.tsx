@@ -78,7 +78,7 @@ export function CameraScreen() {
 
   const pickFromGallery = useCallback(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 0.85,
       allowsEditing: false,
     });
@@ -295,7 +295,7 @@ export function CameraScreen() {
           </View>
 
           {/* Free plan indicator */}
-          {!user?.subscription && (
+          {!( ['ACTIVE', 'TRIAL'].includes(user?.subscriptionStatus ?? '') || ['ADMIN', 'SUPER_ADMIN'].includes(user?.role ?? '') ) && (
             <TouchableOpacity
               onPress={() => navigation.navigate('Premium')}
               className="flex-row items-center justify-center gap-1.5 mt-5"

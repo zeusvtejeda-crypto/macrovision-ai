@@ -33,7 +33,9 @@
       "@assets/*": [
         "./assets/*"
       ]
-    }
+    },
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
   },
   "include": [
     "**/*.ts",

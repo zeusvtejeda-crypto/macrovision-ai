@@ -32,6 +32,17 @@ import { CurrentUser } from '@common/decorators/current-user.decorator';
 export class DiaryController {
   constructor(private readonly diaryService: DiaryService) {}
 
+  @Get()
+  @ApiOperation({ summary: 'Obtener diario de un día específico (ruta móvil)' })
+  @ApiQuery({ name: 'date', example: '2024-01-15' })
+  getDiaryByDate(
+    @CurrentUser('id') userId: string,
+    @Query('date') date?: string,
+  ) {
+    const d = date || new Date().toISOString().split('T')[0];
+    return this.diaryService.getDailyDiary(userId, d);
+  }
+
   @Get('daily')
   @ApiOperation({ summary: 'Obtener diario de un día específico' })
   @ApiQuery({ name: 'date', example: '2024-01-15' })

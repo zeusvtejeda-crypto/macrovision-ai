@@ -222,7 +222,7 @@ export class NutritionDbService {
     // Promedio ponderado: 60% BD + 40% IA
     // La BD es más confiable para macros exactos; la IA es mejor para estimar porciones
     const blend = (dbVal: number, aiVal: number) =>
-      Math.round((dbVal * 0.6 + aiVal * 0.4) * 10) / 10;
+      Math.max(0, Math.round((Math.max(0, dbVal) * 0.6 + Math.max(0, aiVal) * 0.4) * 10) / 10);
 
     // Incrementar contador de uso
     this.prisma.foodItem

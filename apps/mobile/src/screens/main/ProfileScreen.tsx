@@ -1,3 +1,5 @@
+import * as SecureStore from 'expo-secure-store';
+import { STORAGE_KEYS } from '@constants/config';
 import React, { useState } from 'react';
 import {
   View,
@@ -44,7 +46,10 @@ export function ProfileScreen() {
   });
 
   const logoutMutation = useMutation({
-    mutationFn: () => authService.logout(),
+    mutationFn: async () => {
+      const token = await SecureStore.getItemAsync(STORAGE_KEYS.REFRESH_TOKEN);
+      if (token) await authService.logout(token);
+    },
     onSettled: () => {
       queryClient.clear();
       logout();

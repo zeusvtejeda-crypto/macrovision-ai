@@ -1,20 +1,29 @@
-name: Deploy — MacroVision AI
+name: Deploy — MacroVision AI (manual)
 
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Entorno destino'
+        description: 'Entorno destino (producción queda bloqueada hasta implementar su despliegue real)'
         required: true
         default: 'staging'
         type: choice
         options: [staging, production]
+      confirm_staging:
+        description: 'Confirmo que el token, el proyecto y la DB son exclusivamente de staging'
+        required: true
+        default: false
+        type: boolean
+      migrate_staging:
+        description: 'Ejecutar migraciones PostgreSQL de staging (solo después de comprobar respaldo)'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
 
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: deploy-macrovision-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
@@ -22,59 +31,91 @@ jobs:
     name: Deploy to Staging
     runs-on: ubuntu-latest
     environment: staging
-    if: github.ref == 'refs/heads/main'
+    if: inputs.environment == 'staging' && inputs.confirm_staging && github.ref == 'refs/heads/main'
+    env:
+      RAILWAY_PROJECT: ${{ vars.RAILWAY_STAGING_PROJECT_ID }}
+      HEALTH_BASE: ${{ vars.RAILWAY_STAGING_HEALTH_URL }}
+      RAILWAY_SERVICE: macrovision-backend-staging
 
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Confirm staging configuration
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_STAGING }}
+        shell: bash
+        run: |
+          set -eu
+          test -n "$RAILWAY_TOKEN" || { echo "Falta el token exclusivo de staging"; exit 1; }
+          test -n "$RAILWAY_PROJECT" || { echo "Falta RAILWAY_STAGING_PROJECT_ID"; exit 1; }
+          case "$HEALTH_BASE" in
+            https://*) ;;
+            *) echo "Falta URL HTTPS de staging"; exit 1 ;;
+          esac
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Install locked dependencies for optional migrations
+        if: inputs.migrate_staging
+        run: npm ci
+
+      - name: Run approved PostgreSQL migrations in staging
+        if: inputs.migrate_staging
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_STAGING }}
+        shell: bash
+        run: |
+          railway run --project "$RAILWAY_PROJECT" --environment staging --service "$RAILWAY_SERVICE" \
+            npm run migrate:prod --workspace=apps/backend
 
       - name: Deploy to Railway (Staging)
-        run: |
-          npm install -g @railway/cli
-          railway up --service macrovision-backend-staging
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_STAGING }}
-
-      - name: Run DB Migrations
+        shell: bash
         run: |
-          railway run --service macrovision-backend-staging \
-            "npx prisma migrate deploy"
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_STAGING }}
+          railway up --project "$RAILWAY_PROJECT" --environment staging --service "$RAILWAY_SERVICE" --ci
 
-      - name: Smoke Test
+      - name: Smoke Test — health and database
+        shell: bash
         run: |
-          sleep 15
-          curl -f https://api-staging.macrovision.ai/api/v1/health || exit 1
+          set -o pipefail
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --max-time 15 "${HEALTH_BASE%/}/api/v1/admin/health" | node scripts/check-health.mjs; then
+              echo "Endpoint de staging responde y su base está saludable."
+              echo "Verifica por separado que Railway activó el commit solicitado."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Staging no pasó la comprobación de salud"
+          exit 1
 
-      - name: Notify Slack
-        if: always()
+      - name: Notify Slack (optional)
+        if: always() && env.SLACK_WEBHOOK != ''
         uses: rtCamp/action-slack-notify@v2
         env:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_TITLE: 'MacroVision Staging Deploy'
-          SLACK_MESSAGE: '${{ job.status == "success" && "✅ Staging deployment exitoso" || "❌ Staging deployment falló" }}'
+          SLACK_TITLE: 'MacroVision Staging'
+          SLACK_MESSAGE: ${{ job.status == 'success' && 'Staging pasó el workflow; verificar commit activo' || 'Staging falló; revisar el workflow' }}
 
-  deploy-production:
-    name: Deploy to Production
+  not-confirmed:
+    name: Staging not authorized
     runs-on: ubuntu-latest
-    environment: production
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: []
-
+    if: inputs.environment == 'staging' && (!inputs.confirm_staging || github.ref != 'refs/heads/main')
     steps:
-      - uses: actions/checkout@v4
+      - run: |
+          echo "No se desplegó: se requiere main, token de staging y confirmación explícita."
+          exit 1
 
-      - name: Deploy to AWS ECS
-        run: echo "Deploy to ECS implementation here"
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: us-east-1
-
-      - name: Notify team
-        if: always()
-        uses: rtCamp/action-slack-notify@v2
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_TITLE: '🚀 MacroVision Production Release'
-          SLACK_MESSAGE: 'Version ${{ github.ref_name }} deployed'
+  production-not-configured:
+    name: Production not configured
+    runs-on: ubuntu-latest
+    if: inputs.environment == 'production'
+    steps:
+      - run: |
+          echo "El despliegue AWS ECS anterior era un marcador sin implementación. Producción no fue desplegada."
+          exit 1

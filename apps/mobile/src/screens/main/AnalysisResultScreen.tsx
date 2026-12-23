@@ -64,6 +64,10 @@ export function AnalysisResultScreen() {
 
   const handleAddToDiary = async () => {
     if (!analysis) return;
+    if (!analysis.mealType) {
+      Alert.alert('Falta el tipo de comida', 'Vuelve a analizar o selecciona la comida antes de añadir al diario.');
+      return;
+    }
     setSavingDiary(true);
     try {
       await foodAnalysisService.addToDiary(analysis.id, analysis.mealType);
